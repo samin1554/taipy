@@ -2,6 +2,7 @@
     "controls": [
         [
             "scenario_selector",
+            
             {
                 "inherits": [
                     "core_gui_shared"
@@ -571,7 +572,18 @@
                                 "dict"
                             ]
                         ]
-
+                    },
+                    {
+                        "name": "default_sort",
+                        "type": "str",
+                        "default_value": "\"\"",
+                        "doc": "A JSON string that sets the initial sort state of the selector. The value must be a JSON object with a <code>column</code> key (the column index to sort by) and an <code>order</code> key (<code>\"asc\"</code> or <code>\"desc\"</code>).<br/>Example: <code>{\"column\": 6, \"order\": \"desc\"}</code> sorts by creation date, newest first."
+                    },
+                    {
+                        "name": "default_filters",
+                        "type": "str",
+                        "default_value": "\"\"",
+                        "doc": "A JSON string that sets the initial filter state of the selector. The value must be a JSON array of filter objects, each with a <code>data</code> key (the column index), an <code>operator</code> key (<code>\"is\"</code> or <code>\"isnot\"</code>), and a <code>value</code> key (the filter string).<br/>Example: <code>[{\"data\": 7, \"operator\": \"isnot\", \"value\": \"completed\"}]</code> hides completed jobs."
                     }
                 ]
             }

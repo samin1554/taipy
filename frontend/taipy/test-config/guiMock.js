@@ -2,6 +2,7 @@ jest.mock("taipy-gui", () => ({
     useDispatch: jest.fn(() => jest.fn()),
     useModule: jest.fn(),
     createSendActionNameAction: jest.fn(),
+    createRequestUpdateAction: jest.fn(),
     getUpdateVar: jest.fn((a, b) => b),
     createSendUpdateAction: jest.fn(),
     useDynamicProperty: jest.fn((a, b, c) => (typeof a == "undefined" ? (typeof b == "undefined" ? c : b) : a)),

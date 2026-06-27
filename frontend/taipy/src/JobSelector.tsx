@@ -44,6 +44,7 @@ import TableCell from "@mui/material/TableCell";
 import TableContainer from "@mui/material/TableContainer";
 import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
+import TableSortLabel from "@mui/material/TableSortLabel";
 import TextField from "@mui/material/TextField";
 import Toolbar from "@mui/material/Toolbar";
 import Tooltip from "@mui/material/Tooltip";
@@ -94,6 +95,8 @@ interface JobSelectorProps extends CoreProps {
     updateJbVars?: string;
     details?: JobDetail;
     onDetails?: string | boolean;
+    defaultSort?: string;
+    defaultFilters?: string;
 }
 
 // job id, job name, empty list, entity id, entity name, submit id, creation date, status, not deletable, not readable, not editable
@@ -132,6 +135,11 @@ type FilterData = {
     data: number;
     operator: string;
     value: string;
+};
+
+type SortData = {
+    column: number;
+    order: "asc" | "desc";
 };
 
 interface FilterProps {
@@ -341,8 +349,10 @@ interface JobSelectedTableHeadProps {
     selected: number;
     handleSelectAllClick?: (event: React.ChangeEvent<HTMLInputElement>) => void;
     columns: JobSelectorColumns[];
+    sortData?: SortData;
+    onSort: (column: number) => void;
 }
-const JobSelectedTableHead = ({ jobs, selected, handleSelectAllClick, columns }: JobSelectedTableHeadProps) => (
+const JobSelectedTableHead = ({ jobs, selected, handleSelectAllClick, columns, sortData, onSort }: JobSelectedTableHeadProps) => (
     <TableHead>
         <TableRow>
             <TableCell padding="checkbox">
@@ -356,8 +366,23 @@ const JobSelectedTableHead = ({ jobs, selected, handleSelectAllClick, columns }:
             {columns
                 .filter((c) => c.showPrimaryLabel || c.showSecondaryLabel)
                 .map((col) => (
-                    <TableCell key={col.id}>
-                        {col.secondaryLabel ? (
+                    <TableCell
+                        key={col.id}
+                        sortDirection={col.columnIndex >= 0 && sortData?.column === col.columnIndex ? sortData.order : false}
+                    >
+                        {col.columnIndex >= 0 ? (
+                            <TableSortLabel
+                                active={sortData?.column === col.columnIndex}
+                                direction={sortData?.column === col.columnIndex ? sortData.order : "asc"}
+                                onClick={() => onSort(col.columnIndex)}
+                            >
+                                {col.secondaryLabel ? (
+                                    <ListItemText primary={col.primaryLabel} secondary={col.secondaryLabel} />
+                                ) : (
+                                    col.primaryLabel
+                                )}
+                            </TableSortLabel>
+                        ) : col.secondaryLabel ? (
                             <ListItemText primary={col.primaryLabel} secondary={col.secondaryLabel} />
                         ) : (
                             col.primaryLabel
@@ -488,6 +513,7 @@ const JobSelector = (props: JobSelectorProps) => {
     const [selected, setSelected] = useState<string[]>([]);
     const [jobRows, setJobRows] = useState<Jobs>([]);
     const [filters, setFilters] = useState<FilterData[]>();
+    const [sortData, setSortData] = useState<SortData | undefined>();
     const [anchorEl, setAnchorEl] = useState<HTMLButtonElement | null>(null);
     const [showDetails, setShowDetails] = useState(false);
     const detailId = useRef<string>(null);
@@ -722,6 +748,34 @@ const JobSelector = (props: JobSelectorProps) => {
         setAnchorEl(null);
     }, []);
 
+    const handleSort = useCallback((column: number) => {
+        setSortData((prev) =>
+            prev?.column === column
+                ? { column, order: prev.order === "asc" ? "desc" : "asc" }
+                : { column, order: "asc" },
+        );
+    }, []);
+
+    useEffect(() => {
+        if (props.defaultSort) {
+            try {
+                setSortData(JSON.parse(props.defaultSort));
+            } catch (e) {
+                console.warn("Error parsing job_selector default_sort", e);
+            }
+        }
+    }, [props.defaultSort]);
+
+    useEffect(() => {
+        if (props.defaultFilters) {
+            try {
+                setFilters(JSON.parse(props.defaultFilters));
+            } catch (e) {
+                console.warn("Error parsing job_selector default_filters", e);
+            }
+        }
+    }, [props.defaultFilters]);
+
     useEffect(() => {
         if (props.details && props.details[0] == detailId.current) {
             // show Dialog
@@ -755,6 +809,25 @@ const JobSelector = (props: JobSelectorProps) => {
                         return filter.operator === "is" ? includes : !includes;
                     });
                 });
+        if (sortData) {
+            filteredJobRows.sort((a, b) => {
+                const col = sortData.column;
+                if (col === JobProps.creation_date) {
+                    const diff =
+                        new Date(a[JobProps.creation_date]).getTime() -
+                        new Date(b[JobProps.creation_date]).getTime();
+                    return sortData.order === "asc" ? diff : -diff;
+                }
+                if (col === JobProps.status) {
+                    const cmp = Status[a[JobProps.status]].localeCompare(Status[b[JobProps.status]]);
+                    return sortData.order === "asc" ? cmp : -cmp;
+                }
+                const valA = ((a as unknown[])[col] ?? "").toString();
+                const valB = ((b as unknown[])[col] ?? "").toString();
+                const cmp = valA.localeCompare(valB);
+                return sortData.order === "asc" ? cmp : -cmp;
+            });
+        }
         setJobRows(filteredJobRows);
         const jobIds = filteredJobRows.map((j) => j[JobProps.id]);
         setChecked((ids) => ids.filter((id) => jobIds.includes(id)));
@@ -776,7 +849,7 @@ const JobSelector = (props: JobSelectorProps) => {
             }
             return ids;
         });
-    }, [filters, props.jobs, dispatch, module, props.onChange, props.updateVarName, props.updateVars, propagate]);
+    }, [filters, sortData, props.jobs, dispatch, module, props.onChange, props.updateVarName, props.updateVars, propagate]);
 
     useEffect(() => {
         if (props.value) {
@@ -890,6 +963,8 @@ const JobSelector = (props: JobSelectorProps) => {
                             selected={checked.length}
                             handleSelectAllClick={handleCheckAllClick}
                             columns={jobSelectorColumns}
+                            sortData={sortData}
+                            onSort={handleSort}
                         />
                         <TableBody>
                             {jobRows.map((row) => (

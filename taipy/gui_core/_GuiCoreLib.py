@@ -298,6 +298,8 @@ class _GuiCore(ElementLibrary):
                 "on_change": ElementProperty(PropertyType.function),
                 "on_details": ElementProperty(PropertyType.function),
                 "height": ElementProperty(PropertyType.string, "50vh"),
+                "default_sort": ElementProperty(PropertyType.string, ""),
+                "default_filters": ElementProperty(PropertyType.string, ""),
             },
             inner_properties={
                 "jobs": ElementProperty(PropertyType.lov, f"{{{__CTX_VAR_NAME}.get_jobs_list()}}"),
